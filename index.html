@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis pendientes</title>
+<meta name="theme-color" content="#2f6f5e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#141513);--card:light-dark(#fff,#1d1f1c);--ink:light-dark(#1d1b18,#ecebe6);--muted:light-dark(#6b665d,#a19d93);--line:light-dark(#e4dfd4,#30332e);--accent:light-dark(#2f6f5e,#6fbfa6);--on:light-dark(#fff,#0f1412);--warn:light-dark(#b5651d,#e0a15e);--soft:light-dark(#eaf2ef,#1f2b27)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header,main{max-width:640px;margin:0 auto;padding:0 16px}
+header{padding-top:calc(20px + env(safe-area-inset-top))}
+h1{margin:0;font-size:30px;line-height:1.1}
+h2{margin:0;font-size:20px}
+.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;min-height:44px;padding:9px 14px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}.dot.on{background:var(--accent)}
+#aviso{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--accent);color:var(--on);font-weight:600}
+.lugarSel{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--bg)}
+.lugarSel span{overflow:hidden;text-overflow:ellipsis}
+.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start}
+.task.done{opacity:.55}.task.done .t{text-decoration:line-through}
+.task input[type=checkbox]{width:22px;height:22px;min-height:0;margin-top:2px;accent-color:var(--accent)}
+.t{font-weight:600;margin:0}.meta{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.near{color:var(--warn);font-weight:600}
+.x{background:none;border:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:4px 8px;min-height:44px}
+.empty{color:var(--muted);text-align:center;padding:24px 12px;border:1px dashed var(--line);border-radius:14px}
+/* mapa a pantalla completa */
+#mapa{position:fixed;inset:0;z-index:1000;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#mapa[hidden]{display:none}
+.mtop{padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:grid;gap:8px;background:var(--card);border-bottom:1px solid var(--line);position:relative;z-index:2}
+.msearch{display:flex;gap:8px}
+#resultados{list-style:none;margin:0;padding:0;max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+#resultados:empty{display:none}
+#resultados li button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px;font:inherit;color:var(--ink);cursor:pointer}
+#resultados li:last-child button{border-bottom:0}
+#resultados small{display:block;color:var(--muted)}
+#map{width:100%;height:100%}
+.mbot{padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:grid;gap:8px}
+#mNombre{font-weight:600;margin:0}
+.leaflet-container{font:inherit}
+</style>
+</head>
+<body>
+<header>
+<h1>Mis pendientes</h1>
+<p class="sub">Te aviso cuando se acerca la hora o cuando estás cerca del lugar.</p>
+<div class="status">
+<span class="pill"><span class="dot" id="dotLoc"></span><span id="txtLoc">Ubicación: apagada</span></span>
+<span class="pill"><span class="dot" id="dotNot"></span><span id="txtNot">Notificaciones: sin permiso</span></span>
+<button class="btn" id="btnActivar" type="button">Activar avisos</button>
+</div>
+<div id="aviso" role="alert" hidden></div>
+</header>
+
+<main>
+<form class="card" id="form" autocomplete="off">
+<h2>Nueva tarea</h2>
+<label for="titulo">Qué tenés que hacer</label>
+<input id="titulo" required placeholder="Ej.: comprar remedios">
+<div class="row">
+<div><label for="fecha">Fecha y hora (opcional)</label><input id="fecha" type="datetime-local"></div>
+<div><label for="antes">Avisarme</label>
+<select id="antes"><option value="0">A la hora justa</option><option value="10" selected>10 min antes</option><option value="30">30 min antes</option><option value="60">1 hora antes</option><option value="1440">1 día antes</option></select></div>
+</div>
+<label>Lugar (opcional)</label>
+<div class="lugarSel"><span id="lugarTxt">Sin lugar</span><button class="btn" id="btnLugar" type="button">Elegir en el mapa</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+<button class="btn primary" type="submit">Guardar tarea</button>
+<button class="btn" type="reset">Limpiar</button>
+</div>
+</form>
+
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 0">
+<h2>Pendientes</h2><span class="sub" id="contador"></span>
+</div>
+<ul class="list" id="lista"></ul>
+<p class="sub" style="margin:18px 0 32px">Las tareas quedan guardadas en este celular. Los avisos llegan mientras la app está abierta o en segundo plano reciente; si el teléfono la cierra, no puede avisarte.</p>
+</main>
+
+<section id="mapa" hidden aria-label="Elegir lugar">
+<div class="mtop">
+<form class="msearch" id="fBuscar">
+<button class="btn" type="button" id="mCerrar" aria-label="Volver">←</button>
+<input id="q" type="search" placeholder="Buscar un lugar o dirección" enterkeyhint="search">
+<button class="btn primary" type="submit">Buscar</button>
+</form>
+<ul id="resultados"></ul>
+</div>
+<div id="map"></div>
+<div class="mbot">
+<p id="mNombre">Buscá un lugar o tocá el mapa</p>
+<div class="row">
+<select id="radio" aria-label="Distancia del aviso"><option value="100">Avisar a 100 m</option><option value="200">Avisar a 200 m</option><option value="300" selected>Avisar a 300 m</option><option value="500">Avisar a 500 m</option><option value="1000">Avisar a 1 km</option></select>
+<button class="btn primary" id="mConfirmar" type="button" disabled>Confirmar lugar</button>
+</div>
+</div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="app.js"></script>
+</body>
+</html>
